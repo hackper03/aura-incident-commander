@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 
+from backend.app.api.v1.health import router as health_router
 from backend.app.core.config import settings
 
 app = FastAPI(
@@ -18,9 +19,4 @@ async def root():
     }
 
 
-@app.get("/health")
-async def health_check():
-    return {
-        "status": "healthy",
-        "service": "aura-backend",
-    }
+app.include_router(health_router, prefix="/api/v1")
