@@ -1,19 +1,21 @@
 
 from fastapi import FastAPI
 
+from backend.app.core.config import settings
+
 app = FastAPI(
-    title="AURA Incident Commander",
+    title=settings.APP_NAME,
     description="AI-powered DevOps and SRE incident investigation platform",
-    version="0.1.0",
+    version=settings.APP_VERSION,
 )
 
 
 @app.get("/")
 async def root():
     return {
-        "application": "AURA Incident Commander",
+        "application": settings.APP_NAME,
         "status": "running",
-        "version": "0.1.0",
+        "version": settings.APP_VERSION,
     }
 
 
