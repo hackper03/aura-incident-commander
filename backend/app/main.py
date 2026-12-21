@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from backend.app.api.v1.health import router as health_router
 from backend.app.core.config import settings
 from backend.app.core.logging import configure_logging
+from backend.app.middleware.request_id import RequestIDMiddleware
 
 configure_logging()
 
@@ -15,6 +16,8 @@ app = FastAPI(
     description="AI-powered DevOps and SRE incident investigation platform",
     version=settings.APP_VERSION,
 )
+
+app.add_middleware(RequestIDMiddleware)
 
 
 @app.get("/")
