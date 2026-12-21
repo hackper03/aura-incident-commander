@@ -3,9 +3,9 @@ from fastapi import FastAPI
 
 from backend.app.api.v1.health import router as health_router
 from backend.app.core.config import settings
+from backend.app.core.exceptions import register_exception_handlers
 from backend.app.core.logging import configure_logging
 from backend.app.middleware.request_id import RequestIDMiddleware
-from backend.app.core.exceptions import register_exception_handlers
 
 configure_logging()
 
