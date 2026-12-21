@@ -1,7 +1,14 @@
+import structlog
 from fastapi import FastAPI
 
 from backend.app.api.v1.health import router as health_router
 from backend.app.core.config import settings
+from backend.app.core.logging import configure_logging
+
+configure_logging()
+
+logger = structlog.get_logger()
+logger.info("root_endpoint_accessed")
 
 app = FastAPI(
     title=settings.APP_NAME,
