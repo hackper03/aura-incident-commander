@@ -16,8 +16,16 @@ def test_create_incident_successfully():
     response = client.post("/api/v1/incidents/", json=payload)
 
     assert response.status_code == 201
-    assert response.json()["message"] == "Incident received successfully"
-    assert response.json()["incident"] == payload
+
+    data = response.json()
+
+    assert data["id"] is not None
+    assert data["title"] == payload["title"]
+    assert data["description"] == payload["description"]
+    assert data["service_name"] == payload["service_name"]
+    assert data["severity"] == payload["severity"]
+    assert data["status"] == "open"
+    assert data["created_at"] is not None
 
 
 def test_create_incident_with_invalid_severity():
