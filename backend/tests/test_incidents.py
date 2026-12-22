@@ -154,6 +154,7 @@ def test_get_incident_with_invalid_id():
 
     assert response.status_code == 422
 
+
 def test_update_incident_successfully():
     payload = {
         "title": "Payment service unavailable",
@@ -189,7 +190,8 @@ def test_update_incident_successfully():
     assert data["severity"] == "low"
     assert data["status"] == "investigating"
     assert data["title"] == payload["title"]
-    
+
+
 def test_update_incident_partial_update():
     payload = {
         "title": "Database connection failure",
@@ -219,6 +221,7 @@ def test_update_incident_partial_update():
     assert data["severity"] == "medium"
     assert data["title"] == payload["title"]
 
+
 def test_update_nonexistent_incident():
     update_payload = {
         "severity": "low",
@@ -231,6 +234,7 @@ def test_update_nonexistent_incident():
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Incident not found"
+
 
 def test_update_incident_with_empty_payload():
     payload = {
@@ -255,3 +259,159 @@ def test_update_incident_with_empty_payload():
     )
 
     assert response.status_code == 422
+
+
+def test_search_incidents_by_status():
+    payload = {
+        "title": "Payment service failure",
+        "description": "Payment API failure",
+        "service_name": "payment-service",
+        "severity": "high",
+    }
+
+    create_response = client.post("/api/v1/incidents/", json=payload)
+    assert create_response.status_code == 201
+
+    incident_id = create_response.json()["id"]
+
+    client.patch(
+        f"/api/v1/incidents/{incident_id}",
+        json={"status": "investigating"},
+    )
+
+    response = client.get(
+        "/api/v1/incidents/search",
+        params={"status": "investigating"},
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert len(data) >= 1
+    assert all(item["status"] == "investigating" for item in data)
+
+
+def test_search_incidents_by_severity():
+    payload = {
+        "title": "Database outage",
+        "description": "Database is unavailable",
+        "service_name": "database-service",
+        "severity": "critical",
+    }
+
+    client.post("/api/v1/incidents/", json=payload)
+
+    response = client.get(
+        "/api/v1/incidents/search",
+        params={"severity": "critical"},
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert len(data) >= 1
+    assert all(item["severity"] == "critical" for item in data)
+
+
+def test_search_incidents_by_service_name():
+    payload = {
+        "title": "Authentication failure",
+        "description": "Authentication service is failing",
+        "service_name": "authentication-service",
+        "severity": "high",
+    }
+
+    client.post("/api/v1/incidents/", json=payload)
+
+    response = client.get(
+        "/api/v1/incidents/search",
+        params={"service_name": "authentication"},
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert len(data) >= 1
+    assert all("authentication" in item["service_name"].lower() for item in data)
+
+
+def test_search_incidents_by_title():
+    payload = {
+        "title": "Payment gateway timeout",
+        "description": "Gateway requests are timing out",
+        "service_name": "payment-service",
+        "severity": "medium",
+    }
+
+    client.post("/api/v1/incidents/", json=payload)
+
+    response = client.get(
+        "/api/v1/incidents/search",
+        params={"search": "gateway"},
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert len(data) >= 1
+    assert all("gateway" in item["title"].lower() for item in data)
+
+
+def test_search_incidents_with_multiple_filters():
+    payload = {
+        "title": "Payment processing failure",
+        "description": "Payment processing is unavailable",
+        "service_name": "payment-service",
+        "severity": "critical",
+    }
+
+    create_response = client.post(
+        "/api/v1/incidents/",
+        json=payload,
+    )
+
+    assert create_response.status_code == 201
+
+    incident_id = create_response.json()["id"]
+
+    client.patch(
+        f"/api/v1/incidents/{incident_id}",
+        json={"status": "investigating"},
+    )
+
+    response = client.get(
+        "/api/v1/incidents/search",
+        params={
+            "status": "investigating",
+            "severity": "critical",
+            "service_name": "payment",
+            "search": "processing",
+        },
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert len(data) >= 1
+
+    matching_incident = next(item for item in data if item["id"] == incident_id)
+
+    assert matching_incident["status"] == "investigating"
+    assert matching_incident["severity"] == "critical"
+    assert "payment" in matching_incident["service_name"].lower()
+    assert "processing" in matching_incident["title"].lower()
+
+
+def test_search_incidents_with_no_matches():
+    response = client.get(
+        "/api/v1/incidents/search",
+        params={"search": "nonexistent-incident-xyz123"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []

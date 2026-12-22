@@ -44,6 +44,34 @@ async def list_incidents(
     return result.scalars().all()
 
 
+@router.get("/search", response_model=list[IncidentResponse])
+async def search_incidents(
+    status_filter: str | None = Query(default=None, alias="status"),
+    severity: str | None = Query(default=None),
+    service_name: str | None = Query(default=None),
+    search: str | None = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+):
+    query = select(Incident)
+
+    if status_filter:
+        query = query.where(Incident.status == status_filter)
+
+    if severity:
+        query = query.where(Incident.severity == severity)
+
+    if service_name:
+        query = query.where(Incident.service_name.ilike(f"%{service_name}%"))
+
+    if search:
+        query = query.where(Incident.title.ilike(f"%{search}%"))
+
+    query = query.order_by(Incident.created_at.desc())
+
+    result = await db.execute(query)
+    return result.scalars().all()
+
+
 @router.get("/{incident_id}", response_model=IncidentResponse)
 async def get_incident(
     incident_id: int,
