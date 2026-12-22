@@ -19,10 +19,11 @@ def register_exception_handlers(app: FastAPI) -> None:
             error=str(exc),
         )
 
-        request_id = request.headers.get("X-Request-ID")
+        request_id = getattr(request.state, "request_id", None)
 
         return JSONResponse(
             status_code=500,
+            headers={"X-Request-ID": request_id} if request_id else None,
             content={
                 "error": {
                     "code": "INTERNAL_SERVER_ERROR",

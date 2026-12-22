@@ -16,7 +16,7 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
         structlog.contextvars.bind_contextvars(request_id=request_id)
 
         response = await call_next(request)
-        response.headers["X-Request-ID"] = request_id
+        request.state.request_id = request_id
 
         logger.info(
             "request_completed",

@@ -32,3 +32,8 @@ async def root():
 
 
 app.include_router(health_router, prefix="/api/v1")
+
+
+# @app.get("/test-error")
+# async def test_error():
+#     raise Exception("This is a test exception for testing purposes.")
