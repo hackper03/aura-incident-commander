@@ -6,6 +6,7 @@ from backend.app.core.config import settings
 from backend.app.core.exceptions import register_exception_handlers
 from backend.app.core.logging import configure_logging
 from backend.app.middleware.request_id import RequestIDMiddleware
+from backend.app.schemas.common import RootResponse
 
 configure_logging()
 
@@ -22,7 +23,7 @@ register_exception_handlers(app)
 app.add_middleware(RequestIDMiddleware)
 
 
-@app.get("/")
+@app.get("/", response_model=RootResponse)
 async def root():
     return {
         "application": settings.APP_NAME,
