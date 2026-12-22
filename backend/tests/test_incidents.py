@@ -153,3 +153,105 @@ def test_get_incident_with_invalid_id():
     response = client.get("/api/v1/incidents/invalid")
 
     assert response.status_code == 422
+
+def test_update_incident_successfully():
+    payload = {
+        "title": "Payment service unavailable",
+        "description": "Payment API is returning HTTP 503 errors.",
+        "service_name": "payment-service",
+        "severity": "critical",
+    }
+
+    create_response = client.post(
+        "/api/v1/incidents/",
+        json=payload,
+    )
+
+    assert create_response.status_code == 201
+
+    incident_id = create_response.json()["id"]
+
+    update_payload = {
+        "severity": "low",
+        "status": "investigating",
+    }
+
+    response = client.patch(
+        f"/api/v1/incidents/{incident_id}",
+        json=update_payload,
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["id"] == incident_id
+    assert data["severity"] == "low"
+    assert data["status"] == "investigating"
+    assert data["title"] == payload["title"]
+    
+def test_update_incident_partial_update():
+    payload = {
+        "title": "Database connection failure",
+        "description": "Database connections are failing.",
+        "service_name": "database-service",
+        "severity": "high",
+    }
+
+    create_response = client.post(
+        "/api/v1/incidents/",
+        json=payload,
+    )
+
+    assert create_response.status_code == 201
+
+    incident_id = create_response.json()["id"]
+
+    response = client.patch(
+        f"/api/v1/incidents/{incident_id}",
+        json={"severity": "medium"},
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["severity"] == "medium"
+    assert data["title"] == payload["title"]
+
+def test_update_nonexistent_incident():
+    update_payload = {
+        "severity": "low",
+    }
+
+    response = client.patch(
+        "/api/v1/incidents/999999999",
+        json=update_payload,
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Incident not found"
+
+def test_update_incident_with_empty_payload():
+    payload = {
+        "title": "Database connection failure",
+        "description": "Database connections are failing.",
+        "service_name": "database-service",
+        "severity": "high",
+    }
+
+    create_response = client.post(
+        "/api/v1/incidents/",
+        json=payload,
+    )
+
+    assert create_response.status_code == 201
+
+    incident_id = create_response.json()["id"]
+
+    response = client.patch(
+        f"/api/v1/incidents/{incident_id}",
+        json={},
+    )
+
+    assert response.status_code == 422
